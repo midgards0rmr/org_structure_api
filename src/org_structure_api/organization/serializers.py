@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .enums import DepartmentDeleteMode
@@ -92,6 +93,7 @@ class DepartmentSerializer(serializers.ModelSerializer):
             "children",
         )
 
+    @extend_schema_field(EmployeeSerializer(many=True))
     def get_employees(self, obj: Department) -> list[dict[str, object]]:
         include_employees = self.context.get("include_employees", True)
 
@@ -106,6 +108,7 @@ class DepartmentSerializer(serializers.ModelSerializer):
 
         return [dict(item) for item in serializer.data]
 
+    @extend_schema_field(serializers.ListField(child=serializers.DictField()))
     def get_children(self, obj: Department) -> list[dict[str, object]]:
         current_depth = int(self.context.get("current_depth", 0))
         max_depth = int(self.context.get("depth", 1))
