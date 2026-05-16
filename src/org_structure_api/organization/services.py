@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 
 from django.db import transaction
@@ -5,6 +6,8 @@ from rest_framework.exceptions import ValidationError
 
 from .enums import DepartmentDeleteMode
 from .models import Department, Employee
+
+logger = logging.getLogger(__name__)
 
 
 def validate_department_name_unique(
@@ -40,6 +43,13 @@ def create_department(
     department = Department.objects.create(
         name=name,
         parent=parent,
+    )
+
+    logger.info(
+        "Department created: id=%s, name=%s, parent_id=%s",
+        department.id,
+        department.name,
+        department.parent_id,
     )
 
     return department
@@ -106,6 +116,12 @@ def update_department(
     if update_fields:
         department.save(update_fields=update_fields)
 
+        logger.info(
+            "Department updated: id=%s, updated_fields=%s",
+            department.id,
+            update_fields,
+        )
+
     return department
 
 
@@ -118,6 +134,12 @@ def delete_department(
     if mode == DepartmentDeleteMode.CASCADE:
         with transaction.atomic():
             department.delete()
+
+        logger.info(
+            "Department deleted with cascade: id=%s",
+            department.id,
+        )
+
         return
 
     if reassign_to_department is None:
@@ -167,6 +189,12 @@ def delete_department(
 
         department.delete()
 
+    logger.info(
+        "Department deleted with reassign: id=%s, reassign_to_department_id=%s",
+        department.id,
+        reassign_to_department.id,
+    )
+
 
 def create_employee_in_department(
     *,
@@ -175,9 +203,17 @@ def create_employee_in_department(
     position: str,
     hired_at: date | None = None,
 ) -> Employee:
-    return Employee.objects.create(
+    employee = Employee.objects.create(
         department=department,
         full_name=full_name,
         position=position,
         hired_at=hired_at,
     )
+
+    logger.info(
+        "Employee created: id=%s, department_id=%s",
+        employee.id,
+        department.id,
+    )
+
+    return employee
